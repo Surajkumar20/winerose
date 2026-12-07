@@ -3,6 +3,22 @@
 An original wavetable/hybrid synth (JUCE 8, C++20) that loads Serum 2 / Serum 1 presets.
 Spec: the PDF in this repo. Architecture and branch plan: [PLAN.md](PLAN.md).
 
+## Download
+
+Installers for every OS are on the **[Releases page](https://github.com/Surajkumar20/winerose/releases)**:
+the newest `vX.Y.Z` release is the stable build, and the **nightly** pre-release is rebuilt from `master` on
+every push.
+
+| OS | File | Installs |
+|---|---|---|
+| Windows 10/11 x64 | `Winerose-<ver>-x64.msi` | VST3, CLAP → `C:\Program Files\Common Files\{VST3,CLAP}\`; Standalone + Start menu |
+| macOS 11+ (Apple silicon + Intel) | `Winerose-<ver>-macOS-universal.pkg` | VST3, AU, CLAP → `/Library/Audio/Plug-Ins/…`; `Winerose.app` → `/Applications` |
+| Linux x86-64 (Ubuntu 22.04+, Debian 12+) | `winerose_<ver>_amd64.deb` | VST3 → `/usr/lib/vst3`, CLAP → `/usr/lib/clap`, `/usr/bin/winerose` |
+
+The installers are not code-signed yet. Windows SmartScreen: *More info → Run anyway*. macOS: after the first
+attempt, *System Settings → Privacy & Security → Open Anyway*. Linux: `sudo apt install ./winerose_<ver>_amd64.deb`.
+Then rescan plug-ins in your DAW.
+
 ## Layout
 
 | Path | Target | JUCE? |
@@ -51,6 +67,31 @@ Artefacts are written to `build/<preset>/src/plugin/Winerose_artefacts/Release/`
 
 Options: `WINEROSE_BUILD_PLUGIN`, `WINEROSE_BUILD_CLAP`, `WINEROSE_BUILD_TESTS`, `WINEROSE_BUILD_TOOLS`
 (all ON), and `WINEROSE_PLUGINVAL` (a path; adds the pluginval ctest).
+
+## Build (Linux / macOS)
+
+```bash
+cmake --preset ninja                     # Linux needs JUCE's deps: see the apt line in .github/workflows/release.yml
+cmake --build build/ninja --config Release --parallel
+bash scripts/package-deb.sh   build/ninja/src/plugin/Winerose_artefacts/Release 0.1.0 packed   # Linux  -> .deb
+bash scripts/package-macos.sh build/ninja/src/plugin/Winerose_artefacts/Release 0.1.0 packed   # macOS  -> .pkg
+```
+
+## Releases
+
+`.github/workflows/release.yml` builds the MSI, the macOS .pkg and the .deb, and publishes them:
+
+- every push to `master` replaces the **nightly** pre-release;
+- a tag `vX.Y.Z` publishes release *Winerose X.Y.Z*. The tag must match `project(Winerose VERSION X.Y.Z)` in
+  `CMakeLists.txt`, so bump that first:
+
+```bash
+git commit -am "Version 0.2.0"      # after editing project(... VERSION 0.2.0)
+git tag v0.2.0 && git push origin master v0.2.0
+```
+
+The workflow can also be run by hand (*Actions → Release → Run workflow*) on any branch; the installers are
+then only attached to that run as artifacts.
 
 ## Golden renders
 
