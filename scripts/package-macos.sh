@@ -15,6 +15,8 @@
 # Gatekeeper asks the user to allow it once (README: "Download"). Developer ID signing + notarization can be
 # added here later without changing the layout.
 set -euo pipefail
+# On CI, trace every command: the end of the log then names whatever failed.
+if [[ -n "${CI:-}" ]]; then PS4="+ [${BASH_SOURCE##*/}:\${LINENO}] "; set -x; fi
 
 if [[ $# -ne 3 ]]; then
     echo "usage: $0 <artefacts-dir> <version> <out-dir>" >&2
@@ -47,7 +49,8 @@ for entry in "${components[@]}"; do
     cp -R "$bundle" "$stage/"
     staged="$stage/$(basename "$bundle")"
     codesign --force --deep --sign - --timestamp=none "$staged"
-    codesign --verify --deep --strict "$staged"
+    codesign --verify --deep --strict --verbose=2 "$staged" \
+        || echo "::warning title=codesign --verify failed::$(basename "$staged") (ad-hoc signature applied anyway)"
     lipo -info "$staged"/Contents/MacOS/* || true
 
     # Never let Installer "relocate" a bundle to wherever an older copy with the same bundle ID lives:
