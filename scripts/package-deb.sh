@@ -12,6 +12,8 @@
 # Needs dpkg-deb and dpkg-shlibdeps (package dpkg-dev). Runtime dependencies are taken from the binaries
 # themselves with dpkg-shlibdeps; the X11 libraries JUCE opens at run time (dlopen) are added by hand.
 set -euo pipefail
+# On CI, trace every command: the end of the log then names whatever failed.
+if [[ -n "${CI:-}" ]]; then PS4="+ [${BASH_SOURCE##*/}:\${LINENO}] "; set -x; fi
 
 if [[ $# -ne 3 ]]; then
     echo "usage: $0 <artefacts-dir> <deb-version> <out-dir>" >&2
