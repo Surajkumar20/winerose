@@ -51,13 +51,21 @@ EOF
 # Shared-library dependencies of everything we ship.
 mkdir -p "$work/shlibs/debian"
 printf 'Source: winerose\n\nPackage: winerose\nArchitecture: any\n' > "$work/shlibs/debian/control"
-shlibs=$(cd "$work/shlibs" && dpkg-shlibdeps -O --ignore-missing-info \
-             -e"$root/usr/bin/winerose" \
-             -e"$root/usr/lib/clap/Winerose.clap" \
-             -e"$root/usr/lib/vst3/Winerose.vst3/Contents/"*-linux/Winerose.so \
-         | sed -n 's/^shlibs:Depends=//p')
-x11="libx11-6, libxext6, libxrandr2, libxinerama1, libxcursor1, libxrender1, libfreetype6, libfontconfig1"
-depends="${shlibs:+$shlibs, }$x11"
+so_file=$(ls "$root/usr/lib/vst3/Winerose.vst3/Contents/"*-linux/Winerose.so)
+shlibs=""
+if out=$(cd "$work/shlibs" && dpkg-shlibdeps -O --ignore-missing-info \
+             -e"$root/usr/bin/winerose" -e"$root/usr/lib/clap/Winerose.clap" -e"$so_file" 2> "$work/shlibdeps.err"); then
+    shlibs=$(sed -n 's/^shlibs:Depends=//p' <<< "$out")
+else
+    # Not fatal: the hand-written list below covers what JUCE links on Linux.
+    msg=$(cat "$work/shlibdeps.err"); msg=${msg//$'\n'/'%0A'}
+    echo "::warning title=dpkg-shlibdeps failed; using the fallback dependency list::$msg"
+    shlibs="libc6, libasound2"
+fi
+# Libraries JUCE links or opens at run time (dlopen, so dpkg-shlibdeps cannot see the X11 ones).
+runtime="libfreetype6, libfontconfig1, libx11-6, libxext6, libxrandr2, libxinerama1, libxcursor1, libxrender1"
+depends="${shlibs:+$shlibs, }$runtime"
+echo "Depends: $depends"
 
 installed_size=$(du -sk "$root/usr" | cut -f1)
 cat > "$root/DEBIAN/control" <<EOF

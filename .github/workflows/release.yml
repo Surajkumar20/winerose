@@ -102,13 +102,14 @@ jobs:
           set -o pipefail
           cmake --build build/ninja --config Release --parallel \
                 --target Winerose_VST3 Winerose_CLAP Winerose_Standalone -- -k 0 2>&1 | tee build.log
-      - name: Report compiler errors
-        if: failure()
-        run: bash scripts/ci-annotate-errors.sh build.log
       - name: Pack .deb
         run: |
+          set -o pipefail
           bash scripts/package-deb.sh build/ninja/src/plugin/Winerose_artefacts/Release \
-               "${{ needs.version.outputs.deb_version }}" packed
+               "${{ needs.version.outputs.deb_version }}" packed 2>&1 | tee pack.log
+      - name: Report errors
+        if: failure()
+        run: for log in build.log pack.log; do bash scripts/ci-annotate-errors.sh "$log"; done
       - name: Check the package installs
         run: |
           sudo apt-get install -y ./packed/*.deb
@@ -140,13 +141,14 @@ jobs:
           set -o pipefail
           cmake --build build/ninja --config Release --parallel \
                 --target Winerose_VST3 Winerose_AU Winerose_CLAP Winerose_Standalone -- -k 0 2>&1 | tee build.log
-      - name: Report compiler errors
-        if: failure()
-        run: bash scripts/ci-annotate-errors.sh build.log
       - name: Pack .pkg
         run: |
+          set -o pipefail
           bash scripts/package-macos.sh build/ninja/src/plugin/Winerose_artefacts/Release \
-               "${{ needs.version.outputs.version }}" packed
+               "${{ needs.version.outputs.version }}" packed 2>&1 | tee pack.log
+      - name: Report errors
+        if: failure()
+        run: for log in build.log pack.log; do bash scripts/ci-annotate-errors.sh "$log"; done
       - name: Check the package installs
         run: |
           sudo installer -pkg packed/*.pkg -target /
