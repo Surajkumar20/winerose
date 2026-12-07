@@ -101,7 +101,7 @@ jobs:
         run: |
           set -o pipefail
           cmake --build build/ninja --config Release --parallel \
-                --target Winerose_VST3 Winerose_CLAP Winerose_Standalone 2>&1 | tee build.log
+                --target Winerose_VST3 Winerose_CLAP Winerose_Standalone -- -k 0 2>&1 | tee build.log
       - name: Report compiler errors
         if: failure()
         run: bash scripts/ci-annotate-errors.sh build.log
@@ -139,7 +139,7 @@ jobs:
         run: |
           set -o pipefail
           cmake --build build/ninja --config Release --parallel \
-                --target Winerose_VST3 Winerose_AU Winerose_CLAP Winerose_Standalone 2>&1 | tee build.log
+                --target Winerose_VST3 Winerose_AU Winerose_CLAP Winerose_Standalone -- -k 0 2>&1 | tee build.log
       - name: Report compiler errors
         if: failure()
         run: bash scripts/ci-annotate-errors.sh build.log
