@@ -7,6 +7,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 # Static CRT: a plugin .vst3 must not depend on the user having the matching VC++ redistributable.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+# The static layers (engine, params, ..., zstd, zlib) are linked into the plug-in, a shared object: on Linux
+# that needs position-independent code. Set before any target (ours or fetched) is created.
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
 # WINEROSE_BUILD_PLUGIN=OFF builds every layer below the JUCE adapters without fetching JUCE at all —
