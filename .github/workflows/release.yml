@@ -101,7 +101,7 @@ jobs:
         run: |
           set -o pipefail
           cmake --build build/ninja --config Release --parallel \
-                --target Winerose_VST3 Winerose_CLAP Winerose_Standalone 2>&1 | tee build.log
+                --target Winerose_VST3 Winerose_CLAP Winerose_Standalone -- -k 0 2>&1 | tee build.log
       - name: Report compiler errors
         if: failure()
         run: bash scripts/ci-annotate-errors.sh build.log
@@ -131,14 +131,15 @@ jobs:
       - name: Install Ninja
         run: brew install ninja
       - name: Configure (universal binary)
+        # 13.3: the params layer uses floating-point std::to_chars, which Apple libc++ only ships from 13.3.
         run: |
           cmake --preset ninja -DWINEROSE_BUILD_TESTS=OFF -DWINEROSE_BUILD_TOOLS=OFF \
-                "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+                "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3
       - name: Build
         run: |
           set -o pipefail
           cmake --build build/ninja --config Release --parallel \
-                --target Winerose_VST3 Winerose_AU Winerose_CLAP Winerose_Standalone 2>&1 | tee build.log
+                --target Winerose_VST3 Winerose_AU Winerose_CLAP Winerose_Standalone -- -k 0 2>&1 | tee build.log
       - name: Report compiler errors
         if: failure()
         run: bash scripts/ci-annotate-errors.sh build.log
