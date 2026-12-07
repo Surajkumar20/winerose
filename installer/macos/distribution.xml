@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- macOS installer layout, used by scripts/package-macos.sh (which substitutes @VERSION@). -->
+<installer-gui-script minSpecVersion="2">
+    <title>Winerose @VERSION@</title>
+    <options customize="allow" require-scripts="false" hostArchitectures="arm64,x86_64" />
+    <domains enable_localSystem="true" />
+
+    <choices-outline>
+        <line choice="vst3" />
+        <line choice="au" />
+        <line choice="clap" />
+        <line choice="app" />
+    </choices-outline>
+
+    <choice id="vst3" title="VST3 plug-in"
+            description="Installs Winerose.vst3 into /Library/Audio/Plug-Ins/VST3 (Ableton Live, Cubase, Reaper, FL Studio, ...).">
+        <pkg-ref id="com.winerose.winerose.vst3" />
+    </choice>
+    <choice id="au" title="Audio Unit plug-in"
+            description="Installs Winerose.component into /Library/Audio/Plug-Ins/Components (Logic Pro, GarageBand, ...).">
+        <pkg-ref id="com.winerose.winerose.au" />
+    </choice>
+    <choice id="clap" title="CLAP plug-in"
+            description="Installs Winerose.clap into /Library/Audio/Plug-Ins/CLAP (Bitwig, Reaper, ...).">
+        <pkg-ref id="com.winerose.winerose.clap" />
+    </choice>
+    <choice id="app" title="Standalone application"
+            description="Installs Winerose.app into /Applications.">
+        <pkg-ref id="com.winerose.winerose.app" />
+    </choice>
+
+    <pkg-ref id="com.winerose.winerose.vst3" version="@VERSION@" onConclusion="none">winerose-vst3.pkg</pkg-ref>
+    <pkg-ref id="com.winerose.winerose.au"   version="@VERSION@" onConclusion="none">winerose-au.pkg</pkg-ref>
+    <pkg-ref id="com.winerose.winerose.clap" version="@VERSION@" onConclusion="none">winerose-clap.pkg</pkg-ref>
+    <pkg-ref id="com.winerose.winerose.app"  version="@VERSION@" onConclusion="none">winerose-app.pkg</pkg-ref>
+</installer-gui-script>

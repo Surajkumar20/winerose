@@ -1,0 +1,5 @@
+#!/bin/sh
+# Make hosts see the newly installed (or updated) Audio Unit without a reboot: the AU registrar rebuilds its
+# cache when restarted.
+killall -9 AudioComponentRegistrar > /dev/null 2>&1 || true
+exit 0

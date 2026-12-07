@@ -1,0 +1,210 @@
+name: Release
+
+# Builds installers for every OS and publishes them on the repository's Releases page:
+#
+#   push a tag vX.Y.Z  -> release "Winerose X.Y.Z" (the tag must match project(VERSION) in CMakeLists.txt)
+#   push to master     -> pre-release "nightly", replaced on every push (always the latest master)
+#   manual run         -> builds the installers on any branch; download them from the run's Artifacts
+#                         (published only when run on master or on a v* tag)
+#
+#   Windows  Winerose-<ver>-x64.msi                 VST3, CLAP, Standalone (+ Start-menu shortcut)
+#   macOS    Winerose-<ver>-macOS-universal.pkg     VST3, AU, CLAP, Standalone (Apple silicon + Intel)
+#   Linux    winerose_<ver>_amd64.deb               VST3, CLAP, Standalone (+ desktop entry)
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  # A newer master push supersedes a nightly in progress; a tagged release always runs to the end.
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      channel: ${{ steps.v.outputs.channel }}
+      deb_version: ${{ steps.v.outputs.deb_version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        name: Work out the version
+        run: |
+          version=$(sed -nE 's/^project\(Winerose VERSION ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' CMakeLists.txt)
+          if [ -z "$version" ]; then echo "::error::No project(Winerose VERSION x.y.z) in CMakeLists.txt"; exit 1; fi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tag="${GITHUB_REF_NAME#v}"
+            if [ "$tag" != "$version" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match project version $version in CMakeLists.txt"
+              exit 1
+            fi
+            channel=release
+            deb_version="$version"
+          else
+            channel=nightly
+            deb_version="${version}~nightly$(date -u +%Y%m%d%H%M)"   # sorts below the X.Y.Z release
+          fi
+          echo "version=$version"         >> "$GITHUB_OUTPUT"
+          echo "channel=$channel"         >> "$GITHUB_OUTPUT"
+          echo "deb_version=$deb_version" >> "$GITHUB_OUTPUT"
+          echo "Winerose $version ($channel), deb $deb_version"
+
+  windows:
+    needs: version
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, test, pluginval, pack MSI
+        shell: pwsh
+        run: ./scripts/build.ps1 -Preset vs2022 -Config Release -SkipBenchmark
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-windows
+          path: packed/*.msi
+          if-no-files-found: error
+
+  linux:
+    needs: version
+    # Built on the oldest supported Ubuntu LTS so the .deb also installs on newer Ubuntu/Debian releases.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    env:
+      CC: gcc-12
+      CXX: g++-12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build g++-12 pkg-config dpkg-dev \
+            libasound2-dev libjack-jackd2-dev ladspa-sdk libcurl4-openssl-dev \
+            libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev \
+            libxinerama-dev libxrandr-dev libxrender-dev libglu1-mesa-dev mesa-common-dev \
+            libgtk-3-dev libwebkit2gtk-4.1-dev
+      - name: Configure
+        # libstdc++/libgcc linked statically: a plug-in must not depend on the host's C++ runtime version.
+        run: |
+          static="-static-libstdc++ -static-libgcc"
+          cmake --preset ninja -DWINEROSE_BUILD_TESTS=OFF -DWINEROSE_BUILD_TOOLS=OFF \
+                -DCMAKE_EXE_LINKER_FLAGS="$static" -DCMAKE_SHARED_LINKER_FLAGS="$static" \
+                -DCMAKE_MODULE_LINKER_FLAGS="$static"
+      - name: Build
+        run: |
+          set -o pipefail
+          cmake --build build/ninja --config Release --parallel \
+                --target Winerose_VST3 Winerose_CLAP Winerose_Standalone 2>&1 | tee build.log
+      - name: Report compiler errors
+        if: failure()
+        run: bash scripts/ci-annotate-errors.sh build.log
+      - name: Pack .deb
+        run: |
+          bash scripts/package-deb.sh build/ninja/src/plugin/Winerose_artefacts/Release \
+               "${{ needs.version.outputs.deb_version }}" packed
+      - name: Check the package installs
+        run: |
+          sudo apt-get install -y ./packed/*.deb
+          test -f /usr/lib/vst3/Winerose.vst3/Contents/x86_64-linux/Winerose.so
+          test -f /usr/lib/clap/Winerose.clap
+          test -x /usr/bin/winerose
+          sudo apt-get remove -y winerose
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-linux
+          path: packed/*.deb
+          if-no-files-found: error
+
+  macos:
+    needs: version
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ninja
+        run: brew install ninja
+      - name: Configure (universal binary)
+        run: |
+          cmake --preset ninja -DWINEROSE_BUILD_TESTS=OFF -DWINEROSE_BUILD_TOOLS=OFF \
+                "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+      - name: Build
+        run: |
+          set -o pipefail
+          cmake --build build/ninja --config Release --parallel \
+                --target Winerose_VST3 Winerose_AU Winerose_CLAP Winerose_Standalone 2>&1 | tee build.log
+      - name: Report compiler errors
+        if: failure()
+        run: bash scripts/ci-annotate-errors.sh build.log
+      - name: Pack .pkg
+        run: |
+          bash scripts/package-macos.sh build/ninja/src/plugin/Winerose_artefacts/Release \
+               "${{ needs.version.outputs.version }}" packed
+      - name: Check the package installs
+        run: |
+          sudo installer -pkg packed/*.pkg -target /
+          test -d /Library/Audio/Plug-Ins/VST3/Winerose.vst3
+          test -d /Library/Audio/Plug-Ins/Components/Winerose.component
+          test -d /Library/Audio/Plug-Ins/CLAP/Winerose.clap
+          test -d /Applications/Winerose.app
+      - name: Validate the Audio Unit
+        # Reported, not blocking: the AU registrar cache on hosted runners can lag behind a fresh install.
+        continue-on-error: true
+        run: auval -v aumu Wnrs Wnro
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-macos
+          path: packed/*.pkg
+          if-no-files-found: error
+
+  publish:
+    needs: [version, windows, linux, macos]
+    if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Publish release
+        if: needs.version.outputs.channel == 'release'
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+             --title "Winerose $VERSION" \
+             --notes-file installer/RELEASE_NOTES.md \
+             --generate-notes \
+             --verify-tag
+      - name: Publish nightly
+        if: needs.version.outputs.channel == 'nightly'
+        run: |
+          gh release delete nightly --yes --cleanup-tag || true
+          {
+            echo "Automatic build of \`master\` at ${GITHUB_SHA::7} ($(date -u '+%Y-%m-%d %H:%M UTC'))."
+            echo "Replaced on every push to master. For a stable build, use the newest release that is not a pre-release."
+            echo
+            cat installer/RELEASE_NOTES.md
+          } > nightly-notes.md
+          gh release create nightly dist/* \
+             --prerelease \
+             --target "$GITHUB_SHA" \
+             --title "Nightly build (master @ ${GITHUB_SHA::7})" \
+             --notes-file nightly-notes.md

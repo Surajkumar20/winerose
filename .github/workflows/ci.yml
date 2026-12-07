@@ -17,15 +17,17 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - name: Build, test, pluginval
+      - name: Build, test, pluginval, pack MSI
         shell: pwsh
         run: ./scripts/build.ps1 -Preset vs2022 -Config Release -SkipBenchmark
+      # Installers for every OS (and the Releases page) come from release.yml; this is the per-commit build.
       - name: Upload plugin artefacts
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: winerose-windows-x64
           path: |
+            packed/*.msi
             build/vs2022/src/plugin/Winerose_artefacts/Release/VST3
             build/vs2022/src/plugin/Winerose_artefacts/Release/CLAP
             build/vs2022/src/plugin/Winerose_artefacts/Release/Standalone

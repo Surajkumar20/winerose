@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Winerose
+GenericName=Wavetable Synthesizer
+Comment=Wavetable synthesizer that loads Serum 2 and Serum 1 presets
+Exec=winerose
+Icon=audio-x-generic
+Terminal=false
+Categories=AudioVideo;Audio;Midi;Music;
