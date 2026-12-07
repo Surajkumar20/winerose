@@ -3,7 +3,7 @@
 | OS | Download | Installs |
 |---|---|---|
 | Windows 10/11 (64-bit) | `Winerose-<version>-x64.msi` | VST3 → `C:\Program Files\Common Files\VST3\`, CLAP → `C:\Program Files\Common Files\CLAP\`, Standalone → `C:\Program Files\Winerose\` + Start menu |
-| macOS 11+ (Apple silicon and Intel) | `Winerose-<version>-macOS-universal.pkg` | VST3 → `/Library/Audio/Plug-Ins/VST3/`, AU → `/Library/Audio/Plug-Ins/Components/`, CLAP → `/Library/Audio/Plug-Ins/CLAP/`, Standalone → `/Applications/` |
+| macOS 13.3+ (Apple silicon and Intel) | `Winerose-<version>-macOS-universal.pkg` | VST3 → `/Library/Audio/Plug-Ins/VST3/`, AU → `/Library/Audio/Plug-Ins/Components/`, CLAP → `/Library/Audio/Plug-Ins/CLAP/`, Standalone → `/Applications/` |
 | Linux (Ubuntu 22.04+ / Debian 12+, x86-64) | `winerose_<version>_amd64.deb` | VST3 → `/usr/lib/vst3/`, CLAP → `/usr/lib/clap/`, Standalone → `/usr/bin/winerose` + app menu entry |
 
 - **Windows:** run the MSI. SmartScreen may warn that the publisher is unknown (the installer is not code-signed yet): choose *More info → Run anyway*.

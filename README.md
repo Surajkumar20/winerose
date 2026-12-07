@@ -12,7 +12,7 @@ every push.
 | OS | File | Installs |
 |---|---|---|
 | Windows 10/11 x64 | `Winerose-<ver>-x64.msi` | VST3, CLAP → `C:\Program Files\Common Files\{VST3,CLAP}\`; Standalone + Start menu |
-| macOS 11+ (Apple silicon + Intel) | `Winerose-<ver>-macOS-universal.pkg` | VST3, AU, CLAP → `/Library/Audio/Plug-Ins/…`; `Winerose.app` → `/Applications` |
+| macOS 13.3+ (Apple silicon + Intel) | `Winerose-<ver>-macOS-universal.pkg` | VST3, AU, CLAP → `/Library/Audio/Plug-Ins/…`; `Winerose.app` → `/Applications` |
 | Linux x86-64 (Ubuntu 22.04+, Debian 12+) | `winerose_<ver>_amd64.deb` | VST3 → `/usr/lib/vst3`, CLAP → `/usr/lib/clap`, `/usr/bin/winerose` |
 
 The installers are not code-signed yet. Windows SmartScreen: *More info → Run anyway*. macOS: after the first
