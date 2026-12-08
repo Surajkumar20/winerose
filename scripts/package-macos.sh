@@ -57,9 +57,11 @@ for entry in "${components[@]}"; do
     # the plug-in must land in the folder the hosts scan.
     plist="$work/$id-components.plist"
     pkgbuild --analyze --root "$stage" "$plist"
+    cat "$plist"
     i=0
     while /usr/libexec/PlistBuddy -c "Print :$i" "$plist" > /dev/null 2>&1; do
-        /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$plist"
+        /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$plist" 2> /dev/null \
+            ||/usr/libexec/PlistBuddy -c "Add :$i:BundleIsRelocatable bool false" "$plist"
         i=$((i + 1))
     done
 
